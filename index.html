@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>부대찌개 다국어 응대 보드 | 영어·일본어·중국어 손님 안내</title>
+
+  <!-- iPhone Safari PWA ("홈 화면에 추가" 앱 모드 최적화) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="부대찌개 안내" />
+  <meta name="theme-color" content="#7C2D12" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Pretendard, Noto Sans KR, Noto Sans JP, Noto Sans SC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans+SC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '"Noto Sans KR"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            jp: ['"Noto Sans JP"', 'sans-serif'],
+            sc: ['"Noto Sans SC"', 'sans-serif'],
+          },
+          colors: {
+            broth: {
+              900: '#431407',
+              800: '#7C2D12',
+              700: '#9A3412',
+              600: '#C2410C',
+              50: '#FFF7ED',
+              100: '#FFEDD5',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 아이폰 Safe Area 및 모바일 터치 최적화 */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      background-color: #FAF8F5;
+      color: #1C1917;
+      font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-top: var(--sat);
+    }
+
+    .font-jp { font-family: 'Noto Sans JP', sans-serif; }
+    .font-sc { font-family: 'Noto Sans SC', sans-serif; }
+
+    /* 가로 스크롤바 숨김 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 하단 네비게이션 바 Safe Area 패딩 */
+    .bottom-nav-safe {
+      padding-bottom: calc(0.5rem + var(--sab));
+    }
+
+    /* 메인 콘텐츠 하단 여백 확보 */
+    .main-scroll-safe {
+      padding-bottom: calc(5.5rem + var(--sab));
+    }
+
+    /* 손님 응답 배너 팝업 애니메이션 */
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      60% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .reply-animate {
+      animation: popIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-sm"></div>
+
+  <!-- ========================================================================
+       1. 상단 헤더 (식당 타이틀 + 음성 속도 토글 + 새 안내 빠른 추가)
+       ======================================================================== -->
+  <header class="sticky top-0 z-30 bg-broth-800 text-white px-4 py-3 shadow-md flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-amber-400 text-broth-900 flex items-center justify-center font-black text-lg shadow-xs">
+        <i class="fa-solid fa-fire-burner"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-base tracking-tight leading-none flex items-center gap-1.5">
+          <span>부대찌개 다국어 안내</span>
+          <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-broth-900 text-amber-300">EN · JP · CN</span>
+        </h1>
+        <p class="text-[11px] text-orange-200 mt-0.5">외국인 손님 조리·이용법 현장 응대 보드</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- TTS 재생 속도 토글 (1.0x / 0.85x 또박또박) -->
+      <button 
+        onclick="toggleSpeechRate()" 
+        id="btn-speech-rate"
+        class="px-2.5 py-1.5 rounded-lg bg-broth-900/80 hover:bg-broth-900 border border-orange-400/30 text-xs font-bold text-amber-300 flex items-center gap-1 active:scale-95 transition cursor-pointer"
+        title="음성 안내 속도 조절"
+      >
+        <i class="fa-solid fa-volume-high"></i>
+        <span id="speech-rate-label">1.0x</span>
+      </button>
+
+      <!-- 새 안내 문장 추가 버튼 -->
+      <button 
+        onclick="openGuideFormModal()" 
+        class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-broth-900 font-extrabold text-xs flex items-center gap-1 shadow-sm active:scale-95 transition cursor-pointer"
+      >
+        <i class="fa-solid fa-plus"></i>
+        <span>추가</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       2. 메인 워크스페이스 (3개 하단 탭)
+       ======================================================================== -->
+  <main class="flex-1 max-w-3xl w-full mx-auto main-scroll-safe">
+
+    <!-- ----------------------------------------------------------------------
+         [TAB 1] 손님 안내 보드 (기본 1~4번 필수 안내 + 추가 카드)
+         ---------------------------------------------------------------------- -->
+    <section id="tab-board" class="flex flex-col">
+      
+      <!-- 상단 고정 언어 선택 바 (손님 국적에 맞춰 원터치 전환) -->
+      <div class="sticky top-[60px] z-20 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-stone-200 px-3.5 py-2.5">
+        <div class="grid grid-cols-4 gap-1.5 bg-stone-200/80 p-1 rounded-xl">
+          <button 
+            onclick="setLanguageFilter('ALL')" 
+            data-lang="ALL"
+            class="lang-tab-btn py-2 px-1 rounded-lg text-xs font-extrabold bg-broth-800 text-white shadow-2xs transition cursor-pointer"
+          >
+            전체 3개국어
+          </button>
+          <button 
+            onclick="setLanguageFilter('en')" 
+            data-lang="en"
+            class="lang-tab-btn py-2 px-1 rounded-lg text-xs font-bold text-stone-700 hover:bg-white/60 transition cursor-pointer"
+          >
+            🇺🇸 English
+          </button>
+          <button 
+            onclick="setLanguageFilter('ja')" 
+            data-lang="ja"
+            class="lang-tab-btn py-2 px-1 rounded-lg text-xs font-bold text-stone-700 hover:bg-white/60 transition cursor-pointer"
+          >
+            🇯🇵 日本語
+          </button>
+          <button 
+            onclick="setLanguageFilter('zh')" 
+            data-lang="zh"
+            class="lang-tab-btn py-2 px-1 rounded-lg text-xs font-bold text-stone-700 hover:bg-white/60 transition cursor-pointer"
+          >
+            🇨🇳 中文
+          </button>
+        </div>
+      </div>
+
+      <!-- 안내 카드 리스트 영역 -->
+      <div id="guide-cards-container" class="p-3.5 space-y-3.5">
+        <!-- 동적 카드 렌더링 -->
+      </div>
+    </section>
+
+    <!-- ----------------------------------------------------------------------
+         [TAB 2] AI 즉석 통역 (추가 사항 3개국어 동시 번역 및 보드 저장)
+         ---------------------------------------------------------------------- -->
+    <section id="tab-ai" class="hidden p-4 space-y-4">
+      <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-xs space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-sm text-broth-900 flex items-center gap-1.5">
+            <i class="fa-solid fa-wand-magic-sparkles text-broth-600"></i>
+            <span>추가 안내 3개국어 동시 AI 번역</span>
+          </h2>
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-100 text-broth-800">
+            부대찌개 식당 맞춤
+          </span>
+        </div>
+
+        <p class="text-xs text-stone-500 leading-relaxed">
+          손님에게 추가로 설명할 내용을 한국어로 입력하면 <strong>영어 · 일본어 · 중국어</strong>로 한 번에 번역되며, 바로 안내 보드에 저장할 수 있습니다.
+        </p>
+
+        <!-- 자주 쓰는 빠른 예시 칩 -->
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="fillAiSample('라면 사리는 육수가 팔팔 끓을 때 넣으세요.')" class="text-[11px] bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-lg font-medium cursor-pointer">
+            + 라면사리 넣는 타이밍
+          </button>
+          <button onclick="fillAiSample('앞치마가 필요하시면 말씀해 주세요.')" class="text-[11px] bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-lg font-medium cursor-pointer">
+            + 앞치마 안내
+          </button>
+          <button onclick="fillAiSample('추가 반찬은 셀프 코너를 이용해 주세요.')" class="text-[11px] bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-lg font-medium cursor-pointer">
+            + 반찬 셀프바
+          </button>
+        </div>
+
+        <div>
+          <textarea 
+            id="ai-korean-input" 
+            rows="3" 
+            placeholder="예: 치즈 사리는 불을 끄기 직전에 올려서 녹여 드세요. / 1인 1메뉴 주문 부탁드립니다."
+            class="w-full p-3 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 placeholder-stone-400 focus:bg-white focus:border-broth-600 focus:outline-none resize-none leading-relaxed"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button 
+            onclick="runAiTranslation()" 
+            id="btn-run-ai"
+            class="flex-1 py-3.5 px-4 rounded-xl bg-broth-700 hover:bg-broth-800 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 active:scale-98 transition cursor-pointer"
+          >
+            <i class="fa-solid fa-language text-amber-300"></i>
+            <span>영·일·중 3개국어 동시 번역</span>
+          </button>
+
+          <button 
+            onclick="openManualAddFromAi()" 
+            class="py-3.5 px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs shrink-0 active:scale-95 transition cursor-pointer"
+            title="API 키 없이 직접 번역문을 입력해 추가합니다"
+          >
+            직접 입력
+          </button>
+        </div>
+      </div>
+
+      <!-- AI 번역 결과 출력 영역 -->
+      <div id="ai-result-container" class="hidden"></div>
+
+      <!-- API 키 안내 카드 -->
+      <div class="bg-orange-50/80 rounded-2xl border border-orange-200 p-3.5 text-xs text-stone-700 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-broth-900"><i class="fa-solid fa-key text-broth-600 mr-1.5"></i>Gemini API 키 안내</span>
+          <button onclick="switchBottomTab('settings')" class="text-broth-700 font-bold underline cursor-pointer">설정에서 입력 →</button>
+        </div>
+        <p class="text-[11px] text-stone-600 leading-relaxed">
+          기본 1~4번 안내 카드와 큰 화면 보여주기, 음성 안내는 인터넷이나 API 키 없이도 100% 즉시 작동합니다.
+        </p>
+      </div>
+    </section>
+
+    <!-- ----------------------------------------------------------------------
+         [TAB 3] 관리 & 설정 (API 키, 순서/초기화, JSON 백업/복원)
+         ---------------------------------------------------------------------- -->
+    <section id="tab-settings" class="hidden p-4 space-y-4">
+      
+      <!-- 1) Gemini API 설정 -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-xs space-y-3">
+        <h2 class="font-bold text-sm text-broth-900 flex items-center gap-1.5">
+          <i class="fa-solid fa-robot text-broth-600"></i>
+          <span>Gemini AI 즉석 번역 설정</span>
+        </h2>
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-stone-500 mb-1">Gemini API Key (기기 내 안전 저장)</label>
+            <input 
+              type="password" 
+              id="settings-api-key" 
+              onchange="saveSettings()"
+              placeholder="AIzaSy... (미입력 시 기본 환경 키 시도)" 
+              class="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-xs bg-stone-50 focus:bg-white focus:border-broth-600 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-stone-500 mb-1">AI 모델 선택</label>
+            <select 
+              id="settings-model-select" 
+              onchange="saveSettings()"
+              class="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-xs bg-stone-50 focus:bg-white focus:border-broth-600 focus:outline-none"
+            >
+              <option value="gemini-2.5-flash" selected>gemini-2.5-flash (기본 권장)</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+              <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2) 안내 문구 백업 / 복원 / 초기화 -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-xs space-y-3">
+        <div>
+          <h3 class="font-bold text-sm text-broth-900 flex items-center gap-1.5">
+            <i class="fa-solid fa-floppy-disk text-emerald-600"></i>
+            <span>매장 안내 문구 백업 및 초기화</span>
+          </h3>
+          <p class="text-[11px] text-stone-500 mt-1 leading-relaxed">
+            추가하거나 수정한 안내 문장은 브라우저에 자동 저장됩니다. 다른 폰이나 태블릿으로 옮길 때 백업 파일을 활용하세요.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button 
+            onclick="exportBackupJson()" 
+            class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+          >
+            <i class="fa-solid fa-download"></i>
+            <span>백업 파일 저장</span>
+          </button>
+
+          <label class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">
+            <i class="fa-solid fa-upload"></i>
+            <span>백업 불러오기</span>
+            <input type="file" accept=".json" class="hidden" onchange="importBackupJson(event)" />
+          </label>
+        </div>
+
+        <div class="pt-2.5 border-t border-stone-100 flex items-center justify-between">
+          <span class="text-xs text-stone-500">등록된 안내 카드: <strong id="total-cards-count" class="text-stone-900">4</strong>개</span>
+          <button 
+            onclick="openResetModal()" 
+            class="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
+          >
+            기본 1~4번 세팅으로 초기화
+          </button>
+        </div>
+      </div>
+
+      <!-- 3) 아이폰 사파리 홈 화면 추가 안내 -->
+      <div class="bg-stone-800 text-white rounded-2xl p-4 space-y-2">
+        <div class="flex items-center gap-2 text-amber-300 font-bold text-xs">
+          <i class="fa-brands fa-apple text-base"></i>
+          <span>아이폰 사파리에서 앱처럼 바로 띄우기</span>
+        </div>
+        <ol class="text-[11px] text-stone-300 space-y-1 list-decimal list-inside leading-relaxed">
+          <li>아이폰 <strong>Safari</strong> 브라우저에서 이 페이지를 엽니다.</li>
+          <li>하단 중앙의 <strong>공유 버튼(네모 위 화살표)</strong>을 누릅니다.</li>
+          <li><strong>[홈 화면에 추가]</strong>를 선택하면 카운터·홀에서 바로 실행할 수 있습니다.</li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       3. 하단 고정 네비게이션 바 (엄지손가락 최적화)
+       ======================================================================== -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-stone-200 bottom-nav-safe">
+    <div class="max-w-3xl mx-auto grid grid-cols-3 pt-1.5 px-2">
+      <button 
+        onclick="switchBottomTab('board')" 
+        id="nav-btn-board"
+        class="flex flex-col items-center justify-center py-1.5 text-broth-700 font-extrabold transition cursor-pointer"
+      >
+        <i class="fa-solid fa-clipboard-list text-lg mb-0.5"></i>
+        <span class="text-[11px]">손님 안내 보드</span>
+      </button>
+
+      <button 
+        onclick="switchBottomTab('ai')" 
+        id="nav-btn-ai"
+        class="flex flex-col items-center justify-center py-1.5 text-stone-400 hover:text-stone-700 font-semibold transition cursor-pointer"
+      >
+        <i class="fa-solid fa-wand-magic-sparkles text-lg mb-0.5"></i>
+        <span class="text-[11px]">AI 즉석 통역</span>
+      </button>
+
+      <button 
+        onclick="switchBottomTab('settings')" 
+        id="nav-btn-settings"
+        class="flex flex-col items-center justify-center py-1.5 text-stone-400 hover:text-stone-700 font-semibold transition cursor-pointer"
+      >
+        <i class="fa-solid fa-gear text-lg mb-0.5"></i>
+        <span class="text-[11px]">관리 · 설정</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================================================
+       4. [초대형 플래카드 & 손님 역방향 응답 모달] (테이블에서 손님에게 보여주는 화면)
+       ======================================================================== -->
+  <div id="flashcard-modal" class="hidden fixed inset-0 z-50 bg-stone-950/95 text-white flex flex-col justify-between p-4 sm:p-6 overflow-y-auto">
+    
+    <!-- 상단 바: 번호 & 한국어 원문 + 닫기 버튼 -->
+    <div class="flex items-start justify-between gap-3 pt-1">
+      <div class="bg-stone-800/90 border border-stone-700 rounded-xl px-3.5 py-2 flex-1">
+        <span id="fc-badge-label" class="text-[10px] font-extrabold text-amber-400 block">안내 #1 · 한국어 원문</span>
+        <p id="fc-korean-text" class="text-xs sm:text-sm font-bold text-stone-100 mt-0.5 leading-snug"></p>
+      </div>
+      <button 
+        onclick="closeFlashcardModal()" 
+        class="w-11 h-11 rounded-2xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-white flex items-center justify-center shrink-0 active:scale-90 transition cursor-pointer"
+        aria-label="닫기"
+      >
+        <i class="fa-solid fa-xmark text-xl"></i>
+      </button>
+    </div>
+
+    <!-- 모달 내 언어 전환 탭 (손님 눈앞에서도 즉시 언어 변경 가능) -->
+    <div class="my-2 max-w-2xl w-full mx-auto">
+      <div class="grid grid-cols-4 gap-1.5 bg-stone-900 p-1 rounded-xl border border-stone-800">
+        <button onclick="setModalLanguage('ALL')" data-mlang="ALL" class="modal-lang-btn py-1.5 rounded-lg text-xs font-extrabold bg-broth-700 text-white cursor-pointer">전체 3개국어</button>
+        <button onclick="setModalLanguage('en')" data-mlang="en" class="modal-lang-btn py-1.5 rounded-lg text-xs font-bold text-stone-400 hover:text-white cursor-pointer">🇺🇸 English</button>
+        <button onclick="setModalLanguage('ja')" data-mlang="ja" class="modal-lang-btn py-1.5 rounded-lg text-xs font-bold text-stone-400 hover:text-white cursor-pointer">🇯🇵 日本語</button>
+        <button onclick="setModalLanguage('zh')" data-mlang="zh" class="modal-lang-btn py-1.5 rounded-lg text-xs font-bold text-stone-400 hover:text-white cursor-pointer">🇨🇳 中文</button>
+      </div>
+    </div>
+
+    <!-- 중앙 초대형 안내 카드 영역 -->
+    <div class="my-auto py-2 w-full max-w-2xl mx-auto">
+      <div id="fc-content-card" class="bg-white text-stone-950 rounded-3xl p-5 sm:p-7 shadow-2xl border-4 border-amber-400 space-y-4">
+        <!-- 동적 언어 블록 렌더링 -->
+      </div>
+    </div>
+
+    <!-- 하단: 손님용 역방향 빠른 답변 버튼 패널 -->
+    <div class="w-full max-w-2xl mx-auto bg-stone-900 border border-stone-700 rounded-2xl p-3.5 space-y-2.5 mb-1">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+          <i class="fa-solid fa-hand-pointer"></i>
+          <span>손님 답변 선택 (Please tap / タップしてください / 请点击)</span>
+        </span>
+        <button onclick="clearGuestReply()" class="text-[11px] text-stone-400 hover:text-white underline cursor-pointer">초기화</button>
+      </div>
+
+      <!-- 손님이 선택한 의사 표시 배너 (사장님이 한눈에 확인) -->
+      <div id="guest-reply-banner" class="hidden bg-emerald-600 text-white rounded-xl p-3 text-center shadow-md reply-animate">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100 block">손님 선택 응답</span>
+        <p id="guest-reply-kr" class="text-lg sm:text-xl font-black mt-0.5"></p>
+        <p id="guest-reply-sub" class="text-xs text-emerald-100 mt-0.5"></p>
+      </div>
+
+      <!-- 6개 핵심 손님 응답 버튼 -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <button onclick="selectGuestReply('네, 알겠습니다!', 'OK, got it! / はい、わかりました / 好的，明白了')" class="p-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-left active:scale-95 transition cursor-pointer">
+          <div class="text-xs font-extrabold text-emerald-400">네, 알겠습니다</div>
+          <div class="text-[10px] text-stone-300 mt-0.5">OK · はい · 好的</div>
+        </button>
+
+        <button onclick="selectGuestReply('육수 더 주세요', 'More broth, please / スープ追加 / 请加高汤')" class="p-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-left active:scale-95 transition cursor-pointer">
+          <div class="text-xs font-extrabold text-amber-300">육수 더 주세요</div>
+          <div class="text-[10px] text-stone-300 mt-0.5">More broth · スープ · 加汤</div>
+        </button>
+
+        <button onclick="selectGuestReply('덜 맵게 해주세요', 'Less spicy, please / 辛さ控えめ / 请少放辣')" class="p-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-left active:scale-95 transition cursor-pointer">
+          <div class="text-xs font-extrabold text-sky-300">덜 맵게 해주세요</div>
+          <div class="text-[10px] text-stone-300 mt-0.5">Less spicy · 辛さ控えめ · 少辣</div>
+        </button>
+
+        <button onclick="selectGuestReply('공기밥 추가할게요', 'Extra rice, please / ライス追加 / 请加米饭')" class="p-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-left active:scale-95 transition cursor-pointer">
+          <div class="text-xs font-extrabold text-orange-300">공기밥 추가할게요</div>
+          <div class="text-[10px] text-stone-300 mt-0.5">Extra rice · ライス · 加米饭</div>
+        </button>
+
+        <button onclick="selectGuestReply('앞치마 주세요', 'Apron, please / エプロンください / 请给我围裙')" class="p-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-left active:scale-95 transition cursor-pointer">
+          <div class="text-xs font-extrabold text-purple-300">앞치마 주세요</div>
+          <div class="text-[10px] text-stone-300 mt-0.5">Apron · エプロン · 围裙</div>
+        </button>
+
+        <button onclick="selectGuestReply('계산할게요', 'Check, please / お会計お願いします / 请结账')" class="p-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-left active:scale-95 transition cursor-pointer">
+          <div class="text-xs font-extrabold text-rose-300">계산할게요</div>
+          <div class="text-[10px] text-stone-300 mt-0.5">Check please · お会計 · 结账</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       5. 안내 문구 추가 / 수정 모달 (CRUD Form)
+       ======================================================================== -->
+  <div id="guide-form-modal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-3 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2 border-b border-stone-100">
+        <h3 id="form-modal-title" class="font-bold text-base text-broth-900">새 안내 문구 추가</h3>
+        <button onclick="closeGuideFormModal()" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <input type="hidden" id="edit-guide-id" />
+
+      <div>
+        <label class="block text-xs font-bold text-stone-700 mb-1">🇰🇷 한국어 안내 문구 (필수)</label>
+        <textarea id="form-ko" rows="2" placeholder="예: 라면 사리는 육수가 팔팔 끓을 때 넣으세요." class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs focus:border-broth-600 focus:outline-none resize-none"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-blue-800 mb-1">🇺🇸 영어 (English)</label>
+        <textarea id="form-en" rows="2" placeholder="English translation..." class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs focus:border-blue-600 focus:outline-none resize-none"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-rose-800 mb-1">🇯🇵 일본어 (日本語)</label>
+        <textarea id="form-ja" rows="2" placeholder="日本語の翻訳..." class="w-full px-3 py-2 rounded-xl border border-stone-200 font-jp text-xs focus:border-rose-600 focus:outline-none resize-none"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-amber-800 mb-1">🇨🇳 중국어 간체 (中文)</label>
+        <textarea id="form-zh" rows="2" placeholder="简体中文翻译..." class="w-full px-3 py-2 rounded-xl border border-stone-200 font-sc text-xs focus:border-amber-600 focus:outline-none resize-none"></textarea>
+      </div>
+
+      <div class="pt-2 flex gap-2">
+        <button onclick="closeGuideFormModal()" class="flex-1 py-3 rounded-xl bg-stone-100 text-stone-700 font-bold text-xs cursor-pointer">취소</button>
+        <button onclick="saveGuideForm()" class="w-2/3 py-3 rounded-xl bg-broth-700 hover:bg-broth-800 text-white font-bold text-xs shadow-sm cursor-pointer">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       6. 기본 1~4번 세팅 초기화 확인 모달 (confirm() 대체)
+       ======================================================================== -->
+  <div id="reset-confirm-modal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-4">
+      <div class="flex items-center gap-2.5 text-rose-600">
+        <i class="fa-solid fa-rotate-left text-xl"></i>
+        <h3 class="font-bold text-base text-stone-900">기본 1~4번 세팅으로 초기화</h3>
+      </div>
+      <p class="text-xs text-stone-600 leading-relaxed">
+        추가하거나 수정한 내용을 초기화하고 요청하신 <strong>기본 4가지 필수 안내 문구</strong> 상태로 복원합니다. 계속하시겠습니까?
+      </p>
+      <div class="flex gap-2">
+        <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-stone-100 text-stone-700 font-bold text-xs cursor-pointer">취소</button>
+        <button onclick="executeResetToDefault()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs cursor-pointer">초기화 실행</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       JAVASCRIPT LOGIC (기본 4대 세팅, TTS 음성 출력, 플래카드, Gemini 3개국어 번역)
+       ======================================================================== -->
+  <script>
+    const STORAGE_KEY_GUIDES = 'budaejjigae_service_guides_v1';
+    const STORAGE_KEY_SETTINGS = 'budaejjigae_service_settings_v1';
+
+    // 요청하신 4가지 핵심 안내 문구 기본 세팅 데이터
+    const DEFAULT_GUIDES = [
+      {
+        id: 'guide_1',
+        isCore: true,
+        ko: '사이드에 있는 킬바사 소세지 먼저 드시고 1분 후에 소고기랑 다데기를 섞어서 드세요.',
+        en: 'Please eat the kielbasa sausage on the side first, then mix the beef and spicy seasoning paste after 1 minute.',
+        ja: 'サイドにあるキルバサソーセージを先にお召し上がりになり、1分後に牛肉と特製辛味噌（タデギ）を混ぜてお召し上がりください。',
+        zh: '请先吃旁边的波兰香肠，1分钟后再把牛肉和辣酱拌匀食用。'
+      },
+      {
+        id: 'guide_2',
+        isCore: true,
+        ko: '짜면 옆에 육수 조금씩 넣어 드세요.',
+        en: 'If it tastes too salty, please add a little broth from the side.',
+        ja: '味が濃い場合は、横にあるスープ（出汁）を少しずつ入れてお召し上がりください。',
+        zh: '如果觉得咸，请一点一点地加入旁边的高汤食用。'
+      },
+      {
+        id: 'guide_3',
+        isCore: true,
+        ko: '손잡이는 뜨거우니 조심하시고 중간에 한 번 뒤집어서 감자와 함께 드세요.',
+        en: 'Be careful as the handles are hot, and flip it once halfway through to enjoy with the potatoes.',
+        ja: '取っ手が熱いのでお気をつけください。途中で一度裏返して、じゃがいもと一緒にお召し上がりください。',
+        zh: '把手很烫请小心，中间翻面一次，和土豆一起享用。'
+      },
+      {
+        id: 'guide_4',
+        isCore: true,
+        ko: '공기밥은 기본 가격에 포함됩니다.',
+        en: 'A bowl of steamed rice is included in the base price.',
+        ja: 'ライス（ご飯）は基本料金に含まれております。',
+        zh: '米饭包含在基本价格内。'
+      }
+    ];
+
+    // 전역 상태
+    const state = {
+      activeTab: 'board',       // 'board' | 'ai' | 'settings'
+      langFilter: 'ALL',        // 'ALL' | 'en' | 'ja' | 'zh'
+      modalLangFilter: 'ALL',   // 플래카드 모달 내부 언어 필터
+      guides: [],
+      speechRate: 1.0,          // 1.0 | 0.85
+      activeFlashcardId: null,
+      lastAiResult: null,
+      settings: {
+        apiKey: '',
+        model: 'gemini-2.5-flash'
+      }
+    };
+
+    // 초기화
+    function initApp() {
+      const savedGuides = localStorage.getItem(STORAGE_KEY_GUIDES);
+      if (savedGuides) {
+        try {
+          const parsed = JSON.parse(savedGuides);
+          state.guides = Array.isArray(parsed) && parsed.length > 0 ? parsed : [...DEFAULT_GUIDES];
+        } catch {
+          state.guides = [...DEFAULT_GUIDES];
+        }
+      } else {
+        state.guides = [...DEFAULT_GUIDES];
+        localStorage.setItem(STORAGE_KEY_GUIDES, JSON.stringify(state.guides));
+      }
+
+      const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+      if (savedSettings) {
+        try {
+          const parsed = JSON.parse(savedSettings);
+          state.settings.apiKey = parsed.apiKey || '';
+          state.settings.model = parsed.model || 'gemini-2.5-flash';
+        } catch {}
+      }
+
+      document.getElementById('settings-api-key').value = state.settings.apiKey;
+      document.getElementById('settings-model-select').value = state.settings.model;
+
+      renderGuideCards();
+      updateCardCountBadge();
+    }
+
+    function saveGuidesToStorage() {
+      localStorage.setItem(STORAGE_KEY_GUIDES, JSON.stringify(state.guides));
+      updateCardCountBadge();
+    }
+
+    function saveSettings() {
+      state.settings.apiKey = document.getElementById('settings-api-key').value.trim();
+      state.settings.model = document.getElementById('settings-model-select').value;
+      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(state.settings));
+      showToast('설정이 저장되었습니다.', 'success');
+    }
+
+    function updateCardCountBadge() {
+      const el = document.getElementById('total-cards-count');
+      if (el) el.textContent = state.guides.length;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-stone-900 text-white border-stone-700',
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        warning: 'bg-amber-600 text-white border-amber-400',
+        error: 'bg-rose-700 text-white border-rose-500'
+      };
+      el.className = `px-4 py-2.5 rounded-2xl border shadow-lg text-xs font-bold text-center transition-all duration-300 opacity-0 -translate-y-2 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+
+      requestAnimationFrame(() => {
+        el.classList.remove('opacity-0', '-translate-y-2');
+      });
+
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 250);
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // ========================================================================
+    // 음성 재생 (Web Speech API TTS: en-US, ja-JP, zh-CN)
+    // ========================================================================
+    function toggleSpeechRate() {
+      state.speechRate = state.speechRate === 1.0 ? 0.85 : 1.0;
+      document.getElementById('speech-rate-label').textContent = `${state.speechRate.toFixed(2).replace('.00', '.0')}x`;
+      showToast(`음성 속도: ${state.speechRate === 0.85 ? '0.85x (천천히 또박또박)' : '1.0x (기본 속도)'}`, 'info');
+    }
+
+    function speakText(text, langCode) {
+      if (!text) return;
+      if (!('speechSynthesis' in window)) {
+        showToast('이 브라우저에서는 음성 재생을 지원하지 않습니다.', 'warning');
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = langCode;
+      utterance.rate = state.speechRate;
+
+      const voices = window.speechSynthesis.getVoices();
+      const prefix = langCode.split('-')[0];
+      const matchedVoice = voices.find(v => v.lang.toLowerCase().startsWith(prefix));
+      if (matchedVoice) {
+        utterance.voice = matchedVoice;
+      }
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // ========================================================================
+    // 탭 및 언어 필터 전환
+    // ========================================================================
+    function switchBottomTab(tab) {
+      state.activeTab = tab;
+      ['board', 'ai', 'settings'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`nav-btn-${t}`);
+        if (t === tab) {
+          sec.classList.remove('hidden');
+          btn.className = 'flex flex-col items-center justify-center py-1.5 text-broth-700 font-extrabold transition cursor-pointer';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'flex flex-col items-center justify-center py-1.5 text-stone-400 hover:text-stone-700 font-semibold transition cursor-pointer';
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setLanguageFilter(lang) {
+      state.langFilter = lang;
+      document.querySelectorAll('.lang-tab-btn').forEach(btn => {
+        if (btn.dataset.lang === lang) {
+          btn.className = 'lang-tab-btn py-2 px-1 rounded-lg text-xs font-extrabold bg-broth-800 text-white shadow-2xs transition cursor-pointer';
+        } else {
+          btn.className = 'lang-tab-btn py-2 px-1 rounded-lg text-xs font-bold text-stone-700 hover:bg-white/60 transition cursor-pointer';
+        }
+      });
+      renderGuideCards();
+    }
+
+    // ========================================================================
+    // 안내 카드 리스트 렌더링 (1~4번 기본 카드 + 추가 카드)
+    // ========================================================================
+    function renderGuideCards() {
+      const container = document.getElementById('guide-cards-container');
+      const filter = state.langFilter;
+      const isSingleLang = filter !== 'ALL';
+
+      container.innerHTML = state.guides.map((item, idx) => {
+        const num = idx + 1;
+
+        // 언어별 블록 생성 헬퍼
+        const buildLangBlock = (langKey, flag, label, fontClass, bgClass, borderClass, badgeClass, textVal, ttsCode) => {
+          if (!textVal) return '';
+          if (filter !== 'ALL' && filter !== langKey) return '';
+
+          const textSize = isSingleLang ? 'text-lg sm:text-xl leading-snug' : 'text-sm sm:text-base leading-snug';
+          return `
+            <div class="rounded-xl p-3 border ${bgClass} ${borderClass} flex items-start justify-between gap-2.5">
+              <div class="space-y-1 flex-1 min-w-0">
+                <span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded ${badgeClass}">
+                  <span>${flag}</span>
+                  <span>${label}</span>
+                </span>
+                <p class="${fontClass} font-bold ${textSize} text-stone-900 break-keep">
+                  ${escapeHtml(textVal)}
+                </p>
+              </div>
+              <button 
+                onclick="event.stopPropagation(); speakText('${escapeHtml(textVal).replace(/'/g, "\\'")}', '${ttsCode}')" 
+                class="w-9 h-9 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-stone-700 flex items-center justify-center shrink-0 shadow-2xs active:scale-90 transition cursor-pointer"
+                title="${label} 음성 들려주기"
+              >
+                <i class="fa-solid fa-volume-high text-xs"></i>
+              </button>
+            </div>
+          `;
+        };
+
+        return `
+          <article 
+            onclick="openFlashcardModal('${item.id}')"
+            class="bg-white rounded-2xl border border-stone-200 p-4 shadow-2xs hover:border-broth-600/50 transition space-y-3 cursor-pointer"
+          >
+            <!-- 상단 헤더: 번호 배지 + 순서 이동 / 수정 / 삭제 버튼 -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-broth-800 text-amber-300 font-black text-xs flex items-center justify-center">
+                  ${num}
+                </span>
+                <span class="text-[11px] font-bold text-stone-500">
+                  ${item.isCore ? '필수 매장 안내' : '추가 안내'}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                ${idx > 0 ? `
+                  <button onclick="moveGuideOrder(${idx}, -1)" class="w-7 h-7 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 flex items-center justify-center cursor-pointer" title="위로 이동">
+                    <i class="fa-solid fa-arrow-up text-[11px]"></i>
+                  </button>
+                ` : ''}
+                ${idx < state.guides.length - 1 ? `
+                  <button onclick="moveGuideOrder(${idx}, 1)" class="w-7 h-7 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 flex items-center justify-center cursor-pointer" title="아래로 이동">
+                    <i class="fa-solid fa-arrow-down text-[11px]"></i>
+                  </button>
+                ` : ''}
+                <button onclick="openGuideFormModal('${item.id}')" class="w-7 h-7 rounded-lg text-stone-400 hover:text-sky-700 hover:bg-stone-100 flex items-center justify-center cursor-pointer" title="수정">
+                  <i class="fa-solid fa-pen text-[11px]"></i>
+                </button>
+                <button onclick="deleteGuide('${item.id}')" class="w-7 h-7 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-stone-100 flex items-center justify-center cursor-pointer" title="삭제">
+                  <i class="fa-solid fa-trash-can text-[11px]"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- 한국어 원문 안내 -->
+            <h2 class="font-bold text-base text-stone-900 leading-snug">
+              ${escapeHtml(item.ko)}
+            </h2>
+
+            <!-- 3개국어 번역 카드 영역 -->
+            <div class="space-y-2">
+              ${buildLangBlock('en', '🇺🇸', 'English', 'font-sans', 'bg-blue-50/70', 'border-blue-100', 'bg-blue-100 text-blue-900', item.en, 'en-US')}
+              ${buildLangBlock('ja', '🇯🇵', '日本語', 'font-jp', 'bg-rose-50/70', 'border-rose-100', 'bg-rose-100 text-rose-900', item.ja, 'ja-JP')}
+              ${buildLangBlock('zh', '🇨🇳', '中文 (简体)', 'font-sc', 'bg-amber-50/70', 'border-amber-100', 'bg-amber-100 text-amber-900', item.zh, 'zh-CN')}
+            </div>
+
+            <!-- 하단 큰 화면 보여주기 버튼 -->
+            <div class="pt-0.5">
+              <button 
+                onclick="event.stopPropagation(); openFlashcardModal('${item.id}')"
+                class="w-full py-2.5 px-4 rounded-xl bg-broth-800 hover:bg-broth-900 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-2xs active:scale-98 transition cursor-pointer"
+              >
+                <i class="fa-solid fa-expand text-amber-300"></i>
+                <span>손님에게 큰 화면으로 보여주기</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // 카드 순서 이동
+    function moveGuideOrder(index, direction) {
+      const targetIdx = index + direction;
+      if (targetIdx < 0 || targetIdx >= state.guides.length) return;
+      const temp = state.guides[index];
+      state.guides[index] = state.guides[targetIdx];
+      state.guides[targetIdx] = temp;
+      saveGuidesToStorage();
+      renderGuideCards();
+    }
+
+    // ========================================================================
+    // 초대형 플래카드 모달 & 손님 역방향 응답 패널
+    // ========================================================================
+    function openFlashcardModal(guideId) {
+      const item = state.guides.find(g => g.id === guideId);
+      if (!item) return;
+
+      state.activeFlashcardId = guideId;
+      state.modalLangFilter = state.langFilter; // 현재 선택된 언어 필터를 그대로 이어받음
+
+      const idx = state.guides.findIndex(g => g.id === guideId);
+      document.getElementById('fc-badge-label').textContent = `안내 #${idx + 1} · 한국어 원문`;
+      document.getElementById('fc-korean-text').textContent = item.ko;
+
+      clearGuestReply();
+      updateModalLangButtons();
+      renderFlashcardContent();
+
+      document.getElementById('flashcard-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeFlashcardModal() {
+      document.getElementById('flashcard-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function setModalLanguage(lang) {
+      state.modalLangFilter = lang;
+      updateModalLangButtons();
+      renderFlashcardContent();
+    }
+
+    function updateModalLangButtons() {
+      document.querySelectorAll('.modal-lang-btn').forEach(btn => {
+        if (btn.dataset.mlang === state.modalLangFilter) {
+          btn.className = 'modal-lang-btn py-1.5 rounded-lg text-xs font-extrabold bg-broth-700 text-white cursor-pointer';
+        } else {
+          btn.className = 'modal-lang-btn py-1.5 rounded-lg text-xs font-bold text-stone-400 hover:text-white cursor-pointer';
+        }
+      });
+    }
+
+    function renderFlashcardContent() {
+      const item = state.guides.find(g => g.id === state.activeFlashcardId);
+      if (!item) return;
+
+      const container = document.getElementById('fc-content-card');
+      const filter = state.modalLangFilter;
+      const isSingle = filter !== 'ALL';
+
+      const buildBigLangRow = (langKey, flag, label, fontClass, accentColor, textVal, ttsCode) => {
+        if (!textVal) return '';
+        if (filter !== 'ALL' && filter !== langKey) return '';
+
+        const bigTextCls = isSingle
+          ? 'text-2xl sm:text-4xl md:text-5xl leading-snug'
+          : 'text-lg sm:text-2xl leading-snug';
+
+        return `
+          <div class="${!isSingle ? 'pb-3.5 border-b border-stone-200 last:border-b-0 last:pb-0' : 'py-2'}">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold ${accentColor}">
+                <span>${flag}</span>
+                <span>${label}</span>
+              </span>
+              <button 
+                onclick="speakText('${escapeHtml(textVal).replace(/'/g, "\\'")}', '${ttsCode}')" 
+                class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-amber-300 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+              >
+                <i class="fa-solid fa-volume-high"></i>
+                <span>음성 재생</span>
+              </button>
+            </div>
+            <p class="${fontClass} font-black ${bigTextCls} text-stone-950 break-keep">
+              ${escapeHtml(textVal)}
+            </p>
+          </div>
+        `;
+      };
+
+      container.innerHTML = `
+        ${buildBigLangRow('en', '🇺🇸', 'English', 'font-sans', 'bg-blue-100 text-blue-900', item.en, 'en-US')}
+        ${buildBigLangRow('ja', '🇯🇵', '日本語', 'font-jp', 'bg-rose-100 text-rose-900', item.ja, 'ja-JP')}
+        ${buildBigLangRow('zh', '🇨🇳', '中文 (简体)', 'font-sc', 'bg-amber-100 text-amber-900', item.zh, 'zh-CN')}
+      `;
+    }
+
+    function selectGuestReply(krText, subText) {
+      const banner = document.getElementById('guest-reply-banner');
+      document.getElementById('guest-reply-kr').textContent = krText;
+      document.getElementById('guest-reply-sub').textContent = subText;
+      banner.classList.remove('hidden');
+      banner.classList.remove('reply-animate');
+      void banner.offsetWidth;
+      banner.classList.add('reply-animate');
+    }
+
+    function clearGuestReply() {
+      document.getElementById('guest-reply-banner').classList.add('hidden');
+    }
+
+    // ========================================================================
+    // 추가 / 수정 / 삭제 (CRUD) 및 백업·복원·초기화
+    // ========================================================================
+    function openGuideFormModal(editId = null, prefill = null) {
+      const modal = document.getElementById('guide-form-modal');
+      const titleEl = document.getElementById('form-modal-title');
+
+      if (editId) {
+        const item = state.guides.find(g => g.id === editId);
+        if (!item) return;
+        titleEl.textContent = '안내 문구 수정';
+        document.getElementById('edit-guide-id').value = item.id;
+        document.getElementById('form-ko').value = item.ko || '';
+        document.getElementById('form-en').value = item.en || '';
+        document.getElementById('form-ja').value = item.ja || '';
+        document.getElementById('form-zh').value = item.zh || '';
+      } else {
+        titleEl.textContent = '새 안내 문구 추가';
+        document.getElementById('edit-guide-id').value = '';
+        document.getElementById('form-ko').value = prefill?.ko || '';
+        document.getElementById('form-en').value = prefill?.en || '';
+        document.getElementById('form-ja').value = prefill?.ja || '';
+        document.getElementById('form-zh').value = prefill?.zh || '';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeGuideFormModal() {
+      document.getElementById('guide-form-modal').classList.add('hidden');
+    }
+
+    function saveGuideForm() {
+      const editId = document.getElementById('edit-guide-id').value;
+      const ko = document.getElementById('form-ko').value.trim();
+      const en = document.getElementById('form-en').value.trim();
+      const ja = document.getElementById('form-ja').value.trim();
+      const zh = document.getElementById('form-zh').value.trim();
+
+      if (!ko) {
+        showToast('한국어 안내 문구를 입력해 주세요.', 'warning');
+        return;
+      }
+      if (!en && !ja && !zh) {
+        showToast('영어, 일본어, 중국어 중 최소 1개 이상 입력해 주세요.', 'warning');
+        return;
+      }
+
+      if (editId) {
+        const idx = state.guides.findIndex(g => g.id === editId);
+        if (idx !== -1) {
+          state.guides[idx] = { ...state.guides[idx], ko, en, ja, zh };
+          showToast('안내 문구가 수정되었습니다.', 'success');
+        }
+      } else {
+        state.guides.push({
+          id: `guide_${Date.now()}`,
+          isCore: false,
+          ko,
+          en,
+          ja,
+          zh
+        });
+        showToast('새 안내 카드가 보드에 추가되었습니다.', 'success');
+      }
+
+      saveGuidesToStorage();
+      closeGuideFormModal();
+      renderGuideCards();
+    }
+
+    function deleteGuide(id) {
+      state.guides = state.guides.filter(g => g.id !== id);
+      saveGuidesToStorage();
+      renderGuideCards();
+      showToast('안내 카드가 삭제되었습니다.', 'info');
+    }
+
+    function exportBackupJson() {
+      const payload = {
+        app: 'BudaejjigaeServiceBoard',
+        exportedAt: new Date().toISOString(),
+        guides: state.guides
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `부대찌개_다국어안내_백업_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('백업 파일(.json)이 저장되었습니다.', 'success');
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.guides) && parsed.guides.length > 0) {
+            state.guides = parsed.guides;
+            saveGuidesToStorage();
+            renderGuideCards();
+            showToast('백업 파일에서 안내 문구가 복원되었습니다.', 'success');
+          } else {
+            showToast('유효한 안내 데이터가 없는 파일입니다.', 'warning');
+          }
+        } catch {
+          showToast('올바른 JSON 백업 파일이 아닙니다.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-confirm-modal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-confirm-modal').classList.add('hidden');
+    }
+
+    function executeResetToDefault() {
+      state.guides = [...DEFAULT_GUIDES];
+      saveGuidesToStorage();
+      closeResetModal();
+      renderGuideCards();
+      showToast('기본 1~4번 안내 문구로 초기화되었습니다.', 'success');
+    }
+
+    // ========================================================================
+    // Gemini API 3개국어(영·일·중) 동시 즉석 통역
+    // ========================================================================
+    function fillAiSample(text) {
+      document.getElementById('ai-korean-input').value = text;
+    }
+
+    function openManualAddFromAi() {
+      const koText = document.getElementById('ai-korean-input').value.trim();
+      openGuideFormModal(null, { ko: koText });
+    }
+
+    async function fetchWithBackoff(url, options, maxRetries = 3) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const res = await fetch(url, options);
+          if (res.ok) return await res.json();
+          if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          const errText = await res.text();
+          throw new Error(`API 오류 (${res.status}): ${errText.slice(0, 100)}`);
+        } catch (err) {
+          if (attempt === maxRetries) throw err;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    async function runAiTranslation() {
+      const koInput = document.getElementById('ai-korean-input').value.trim();
+      if (!koInput) {
+        showToast('번역할 한국어 안내 문장을 입력해 주세요.', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('btn-run-ai');
+      const resultContainer = document.getElementById('ai-result-container');
+      const apiKey = state.settings.apiKey || '';
+      const model = state.settings.model || 'gemini-2.5-flash';
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>3개국어 동시 번역 중...</span>`;
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+      const systemPrompt = `당신은 한국의 부대찌개 전문점에서 외국인 손님을 친절하고 정확하게 응대하는 다국어 통역 전문가입니다.
+사장님이 입력한 한국어 안내 문장을 외국인 손님이 이해하기 쉽고 정중한 영어(English), 일본어(日本語), 중국어 간체(简体中文)로 동시에 번역하세요.
+부대찌개 식당 특유의 용어(육수, 사리, 다데기/양념장, 킬바사 소시지, 공기밥, 앞치마 등)를 현지인이 직관적으로 이해할 수 있게 자연스럽게 표현하세요.`;
+
+      const payload = {
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: `다음 한국어 매장 안내 문장을 영어, 일본어, 중국어(간체)로 번역해 주세요:\n"${koInput}"` }]
+          }
+        ],
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              en: { type: 'STRING', description: '자연스럽고 친절한 영어 번역' },
+              ja: { type: 'STRING', description: '정중하고 명확한 일본어 번역 (경어체)' },
+              zh: { type: 'STRING', description: '자연스럽고 이해하기 쉬운 중국어 간체 번역' }
+            },
+            required: ['en', 'ja', 'zh']
+          }
+        }
+      };
+
+      try {
+        const data = await fetchWithBackoff(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('번역 결과를 받지 못했습니다.');
+
+        const parsed = JSON.parse(rawText);
+        state.lastAiResult = {
+          ko: koInput,
+          en: parsed.en,
+          ja: parsed.ja,
+          zh: parsed.zh
+        };
+
+        renderAiResultCard(state.lastAiResult);
+        showToast('영어·일본어·중국어 번역이 완료되었습니다!', 'success');
+
+      } catch (err) {
+        resultContainer.classList.remove('hidden');
+        resultContainer.innerHTML = `
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-800 space-y-2">
+            <div class="font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span>AI 번역 연결 안내</span>
+            </div>
+            <p class="leading-relaxed">
+              API 키가 설정되지 않았거나 오프라인 상태입니다. <strong>[관리 · 설정]</strong> 탭에서 Gemini API 키를 등록하거나, 우측 <strong>[직접 입력]</strong> 버튼을 눌러 수동으로 등록하실 수 있습니다.
+            </p>
+            <p class="text-[10px] text-rose-500">${escapeHtml(err.message)}</p>
+          </div>
+        `;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-language text-amber-300"></i><span>영·일·중 3개국어 동시 번역</span>`;
+      }
+    }
+
+    function renderAiResultCard(res) {
+      const container = document.getElementById('ai-result-container');
+      container.classList.remove('hidden');
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border-2 border-broth-600 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-broth-800 text-[11px] font-extrabold">
+              번역 완료 · 바로 보여주기
+            </span>
+            <button 
+              onclick="saveAiResultToBoard()" 
+              class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shadow-2xs active:scale-95 transition cursor-pointer"
+            >
+              <i class="fa-solid fa-plus"></i>
+              <span>안내 보드에 저장</span>
+            </button>
+          </div>
+
+          <p class="font-bold text-sm text-stone-900 border-b border-stone-100 pb-2">
+            "${escapeHtml(res.ko)}"
+          </p>
+
+          <div class="space-y-2">
+            <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100 flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold text-blue-900 block mb-0.5">🇺🇸 English</span>
+                <p class="font-bold text-sm text-stone-900">${escapeHtml(res.en)}</p>
+              </div>
+              <button onclick="speakText('${escapeHtml(res.en).replace(/'/g, "\\'")}', 'en-US')" class="w-8 h-8 rounded-lg bg-white border border-stone-200 text-stone-700 flex items-center justify-center shrink-0 cursor-pointer">
+                <i class="fa-solid fa-volume-high text-xs"></i>
+              </button>
+            </div>
+
+            <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-100 flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold text-rose-900 block mb-0.5">🇯🇵 日本語</span>
+                <p class="font-jp font-bold text-sm text-stone-900">${escapeHtml(res.ja)}</p>
+              </div>
+              <button onclick="speakText('${escapeHtml(res.ja).replace(/'/g, "\\'")}', 'ja-JP')" class="w-8 h-8 rounded-lg bg-white border border-stone-200 text-stone-700 flex items-center justify-center shrink-0 cursor-pointer">
+                <i class="fa-solid fa-volume-high text-xs"></i>
+              </button>
+            </div>
+
+            <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-100 flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold text-amber-900 block mb-0.5">🇨🇳 中文 (简体)</span>
+                <p class="font-sc font-bold text-sm text-stone-900">${escapeHtml(res.zh)}</p>
+              </div>
+              <button onclick="speakText('${escapeHtml(res.zh).replace(/'/g, "\\'")}', 'zh-CN')" class="w-8 h-8 rounded-lg bg-white border border-stone-200 text-stone-700 flex items-center justify-center shrink-0 cursor-pointer">
+                <i class="fa-solid fa-volume-high text-xs"></i>
+              </button>
+            </div>
+          </div>
+
+          <button 
+            onclick="openTempAiFlashcard()" 
+            class="w-full py-3 rounded-xl bg-broth-800 hover:bg-broth-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <i class="fa-solid fa-expand text-amber-300"></i>
+            <span>지금 바로 손님에게 큰 화면으로 보여주기</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function saveAiResultToBoard() {
+      if (!state.lastAiResult) return;
+      state.guides.push({
+        id: `guide_${Date.now()}`,
+        isCore: false,
+        ko: state.lastAiResult.ko,
+        en: state.lastAiResult.en,
+        ja: state.lastAiResult.ja,
+        zh: state.lastAiResult.zh
+      });
+      saveGuidesToStorage();
+      renderGuideCards();
+      switchBottomTab('board');
+      showToast('새 안내 문구가 손님 안내 보드에 추가되었습니다!', 'success');
+    }
+
+    function openTempAiFlashcard() {
+      if (!state.lastAiResult) return;
+      const tempId = `temp_${Date.now()}`;
+      // 임시로 목록에 넣지 않고도 모달을 띄울 수 있도록 처리
+      state.activeFlashcardId = tempId;
+      state.modalLangFilter = state.langFilter;
+
+      document.getElementById('fc-badge-label').textContent = '즉석 통역 안내 · 한국어 원문';
+      document.getElementById('fc-korean-text').textContent = state.lastAiResult.ko;
+      clearGuestReply();
+      updateModalLangButtons();
+
+      // 임시 렌더링
+      const container = document.getElementById('fc-content-card');
+      const res = state.lastAiResult;
+      const filter = state.modalLangFilter;
+      const isSingle = filter !== 'ALL';
+
+      const buildRow = (langKey, flag, label, fontClass, accentColor, textVal, ttsCode) => {
+        if (filter !== 'ALL' && filter !== langKey) return '';
+        const bigTextCls = isSingle ? 'text-2xl sm:text-4xl md:text-5xl leading-snug' : 'text-lg sm:text-2xl leading-snug';
+        return `
+          <div class="${!isSingle ? 'pb-3.5 border-b border-stone-200 last:border-b-0 last:pb-0' : 'py-2'}">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold ${accentColor}">
+                <span>${flag}</span><span>${label}</span>
+              </span>
+              <button onclick="speakText('${escapeHtml(textVal).replace(/'/g, "\\'")}', '${ttsCode}')" class="px-3 py-1.5 rounded-xl bg-stone-900 text-amber-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-volume-high"></i><span>음성 재생</span>
+              </button>
+            </div>
+            <p class="${fontClass} font-black ${bigTextCls} text-stone-950 break-keep">${escapeHtml(textVal)}</p>
+          </div>
+        `;
+      };
+
+      container.innerHTML = `
+        ${buildRow('en', '🇺🇸', 'English', 'font-sans', 'bg-blue-100 text-blue-900', res.en, 'en-US')}
+        ${buildRow('ja', '🇯🇵', '日本語', 'font-jp', 'bg-rose-100 text-rose-900', res.ja, 'ja-JP')}
+        ${buildRow('zh', '🇨🇳', '中文 (简体)', 'font-sc', 'bg-amber-100 text-amber-900', res.zh, 'zh-CN')}
+      `;
+
+      document.getElementById('flashcard-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    // 앱 초기화 실행
+    window.addEventListener('DOMContentLoaded', () => {
+      initApp();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+    });
+  </script>
+</body>
+</html>
